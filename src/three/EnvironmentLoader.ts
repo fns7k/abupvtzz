@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { assetUrl } from '@/lib/assetPath';
 
 export interface ShowroomAssets {
   root: THREE.Group;
@@ -39,12 +40,12 @@ export class EnvironmentLoader {
     this.renderer = renderer;
 
     this.dracoLoader = new DRACOLoader();
-    this.dracoLoader.setDecoderPath('/draco/');
+    this.dracoLoader.setDecoderPath(assetUrl('/draco/'));
     this.dracoLoader.setDecoderConfig({ type: 'wasm' });
     this.dracoLoader.preload();
 
     this.ktx2Loader = new KTX2Loader();
-    this.ktx2Loader.setTranscoderPath('/basis/');
+    this.ktx2Loader.setTranscoderPath(assetUrl('/basis/'));
     this.ktx2Loader.detectSupport(renderer);
 
     this.gltfLoader = new GLTFLoader();
@@ -55,21 +56,22 @@ export class EnvironmentLoader {
   }
 
   public loadGLTF(url: string): Promise<GLTF> {
-    const existing = this.gltfCache.get(url);
+    const resolved = assetUrl(url);
+    const existing = this.gltfCache.get(resolved);
     if (existing) return existing;
 
     const promise = new Promise<GLTF>((resolve, reject) => {
       this.gltfLoader.load(
-        url,
+        resolved,
         (gltf) => resolve(gltf),
         undefined,
         (err) => {
-          this.gltfCache.delete(url);
+          this.gltfCache.delete(resolved);
           reject(err);
         },
       );
     });
-    this.gltfCache.set(url, promise);
+    this.gltfCache.set(resolved, promise);
     return promise;
   }
 
@@ -82,13 +84,14 @@ export class EnvironmentLoader {
       flipY?: boolean;
     } = {},
   ): Promise<THREE.Texture> {
-    const key = `${url}|${options.srgb ? 's' : 'l'}|${options.repeat?.join(',') ?? '1,1'}|${options.flipY ?? true}`;
+    const resolved = assetUrl(url);
+    const key = `${resolved}|${options.srgb ? 's' : 'l'}|${options.repeat?.join(',') ?? '1,1'}|${options.flipY ?? true}`;
     const existing = this.textureCache.get(key);
     if (existing) return existing;
 
     const promise = new Promise<THREE.Texture>((resolve, reject) => {
       this.textureLoader.load(
-        url,
+        resolved,
         (tex) => {
           tex.colorSpace = options.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
           const wrap = options.wrap ?? THREE.RepeatWrapping;
