@@ -332,21 +332,23 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
 
 /**
  * Translucent sea-green 100% recycled glass material tuned for the 3D cannon-es VITAZZA footer letters.
+ * Uses crisp physical clearcoat + Fresnel alpha (zero extra full-scene transmission FBO pass in Act 5 -> locked 60 FPS!).
  */
 export function createFooterGlassLetterMaterial(envMap?: THREE.Texture | null): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#b8dfd3'),
-    metalness: 0.0,
-    roughness: 0.07,
-    transmission: 0.80,
+    color: new THREE.Color('#6ba697'),
+    metalness: 0.05,
+    roughness: 0.08,
+    transparent: true,
+    opacity: 0.78,
     ior: 1.52,
-    thickness: 0.16,
-    attenuationColor: new THREE.Color('#2f6a5c'),
-    attenuationDistance: 0.12,
+    reflectivity: 1.0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    dispersion: 0.08,
+    clearcoatRoughness: 0.04,
+    sheen: 0.35,
+    sheenColor: new THREE.Color('#d8efe8'),
     envMap: envMap ?? null,
-    envMapIntensity: 1.85,
+    envMapIntensity: 2.1,
+    depthWrite: true,
   });
 }

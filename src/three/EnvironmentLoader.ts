@@ -100,7 +100,7 @@ export class EnvironmentLoader {
           if (options.flipY !== undefined) {
             tex.flipY = options.flipY;
           }
-          tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+          tex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
           tex.needsUpdate = true;
           this.disposableTextures.add(tex);
           resolve(tex);
@@ -331,8 +331,19 @@ export class EnvironmentLoader {
         obj.material = replacement;
       }
       const isGlass = obj.name.includes('Glass') || matKey.includes('glass');
-      obj.castShadow = !isGlass && !obj.name.includes('Floor');
+      const isStaticSmall =
+        obj.name.includes('Linen') ||
+        obj.name.includes('Fiber') ||
+        obj.name.includes('Foliage') ||
+        obj.name.includes('Stems') ||
+        obj.name.includes('Bronze') ||
+        obj.name.includes('Gallery');
+      obj.castShadow = !isGlass && !isStaticSmall && !obj.name.includes('Floor');
       obj.receiveShadow = !isGlass;
+      if (!obj.name.startsWith('DOOR_')) {
+        obj.updateMatrix();
+        obj.matrixAutoUpdate = false;
+      }
       if (isGlass) {
         obj.renderOrder = 3;
       }

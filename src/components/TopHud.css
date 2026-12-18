@@ -18,9 +18,9 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  background: rgba(244, 241, 236, 0.76);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(244, 241, 236, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(26, 34, 31, 0.1);
   border-radius: 999px;
   box-shadow: 0 8px 28px rgba(20, 29, 25, 0.08);

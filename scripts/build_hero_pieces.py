@@ -551,14 +551,14 @@ def bake_folhas_maps_and_mesh():
     caustics_img.resize((512, 512)).save(os.path.join(SCRATCH_DIR, 'folhas_caustics_preview.png'))
 
     # 2. Construct Watertight Double-Walled 3D Bowl Mesh (Polar Grid + Rounded Fire-Polished Rim)
-    # High angular resolution (360 slices = 15 slices per petal!) x 56 radial rings
-    N_ANG = 360
-    N_RAD = 56
+    # Optimized silky resolution: 240 angular slices (10 per petal) x 36 radial rings (~36k tris)
+    N_ANG = 240
+    N_RAD = 36
     thetas = np.linspace(0.0, 2.0 * math.pi, N_ANG, endpoint=False)
     r_outer_ang = folhas_outer_radius(thetas)  # (N_ANG,)
     wide_a, narrow_a, groove_a = folhas_petal_mask(thetas)
 
-    # Radial normalized parameter s in [0, 1] with extra density near center ring & outer rim
+    # Radial normalized parameter s in [0, 1]
     s_vals = np.linspace(0.0, 1.0, N_RAD)
     # Sample relief heightfield directly so 3D underside geometry literally carries real relief!
     def sample_tex(arr, x_m, z_m):
@@ -567,7 +567,7 @@ def bake_folhas_maps_and_mesh():
         return arr[v, u]
 
     def bowl_mid_y(r, s, wide_val, narrow_val, groove_val):
-        # Flat resting base r <= 0.040 m, graceful lotus curve up to 0.091 m at R=0.195 m
+        # Flat resting base r <= 0.036 m, graceful lotus curve up to 0.091 m at R=0.195 m
         base_r = 0.036
         t = np.clip((r - base_r) / (0.195 - base_r), 0.0, 1.0)
         y = 0.0885 * np.power(t, 1.62)
@@ -576,17 +576,20 @@ def bake_folhas_maps_and_mesh():
         return y + petal_cup
 
     def wall_half_thick(r, s, groove_val):
-        # Center disc ~4.2mm half-thick, mid wall ~3.3mm, thickened rounded rim ~4.6mm
+        # Center base half-thick ~4.1mm, mid wall ~3.3mm, thickened rounded rim ~4.6mm
         t_center = np.clip((0.042 - r) / 0.025, 0.0, 1.0)
         t_rim = np.power(np.clip((s - 0.78) / 0.22, 0.0, 1.0), 1.8)
-        return 0.0033 + 0.0012 * t_center + 0.0013 * t_rim + 0.0005 * groove_val * np.clip(s * 2.0, 0.0, 1.0)
+        return 0.0033 + 0.0009 * t_center + 0.0013 * t_rim + 0.0005 * groove_val * np.clip(s * 2.0, 0.0, 1.0)
 
     verts = []
     uvs = []
     cols = []  # R = surfaceType (0=top, 1=bottom, 0.5=rim), G = rimEdge, B = narrowSmooth, A = 1
 
-    # Top center vertex (index 0)
-    verts.append([0.0, 0.0092, 0.0])
+    # Exact flat center medallion top height (ZERO center cone/spike — matches Photo 5 verbatim!)
+    FLAT_MEDALLION_Y = 0.0072
+
+    # Top center vertex (index 0) — exact same height as inner flat medallion disc!
+    verts.append([0.0, FLAT_MEDALLION_Y, 0.0])
     uvs.append([0.5, 0.5])
     cols.append([0.0, 0.0, 0.0, 1.0])
 
@@ -599,11 +602,13 @@ def bake_folhas_maps_and_mesh():
         z_ring = r_ring * np.sin(thetas)
         y_mid = bowl_mid_y(r_ring, s, wide_a, narrow_a, groove_a)
         ht = wall_half_thick(r_ring, s, groove_a)
-        # Subtle recessed center medallion on top surface
-        medallion_dip = -0.0012 * np.clip((0.016 - r_ring) / 0.004, 0.0, 1.0)
         # Soft chamfer on the last ring toward rounded rim
         rim_taper = np.where(ir == N_RAD - 1, 0.55, 1.0)
-        y_top = y_mid + ht * rim_taper + medallion_dip
+        y_curved = y_mid + ht * rim_taper + 0.0040
+        # Blend smoothly from 100% FLAT center medallion (r <= 0.016 m) into curved petal bowl
+        medallion_flat = np.clip((0.0195 - r_ring) / 0.0045, 0.0, 1.0)
+        medallion_flat = medallion_flat * medallion_flat * (3.0 - 2.0 * medallion_flat)
+        y_top = y_curved * (1.0 - medallion_flat) + FLAT_MEDALLION_Y * medallion_flat
         u_ring = x_ring / (2.0 * UV_HALF) + 0.5
         v_ring = z_ring / (2.0 * UV_HALF) + 0.5
         rim_factor = np.clip((s - 0.85) / 0.15, 0.0, 1.0)
@@ -617,7 +622,7 @@ def bake_folhas_maps_and_mesh():
     rim_angles = [math.radians(35), 0.0, math.radians(-35)]
     for ra in rim_angles:
         r_base = r_outer_ang
-        y_mid = bowl_mid_y(r_base, 1.0, wide_a, narrow_a, groove_a)
+        y_mid = bowl_mid_y(r_base, 1.0, wide_a, narrow_a, groove_a) + 0.0040
         ht = wall_half_thick(r_base, 1.0, groove_a)
         r_rim = r_base + ht * 0.82 * math.cos(ra)
         y_rim = y_mid + ht * 0.82 * math.sin(ra)
@@ -638,7 +643,7 @@ def bake_folhas_maps_and_mesh():
         r_ring = s * r_outer_ang
         x_ring = r_ring * np.cos(thetas)
         z_ring = r_ring * np.sin(thetas)
-        y_mid = bowl_mid_y(r_ring, s, wide_a, narrow_a, groove_a)
+        y_mid = bowl_mid_y(r_ring, s, wide_a, narrow_a, groove_a) + 0.0040
         ht = wall_half_thick(r_ring, s, groove_a)
         # Real 3D physical embossing on underside from CAD relief heightfield!
         rel = sample_tex(fern_arr, x_ring, z_ring)
@@ -647,7 +652,7 @@ def bake_folhas_maps_and_mesh():
         y_bot = y_mid - ht * rim_taper - emboss
         # Flatten resting foot cleanly onto y = 0.000
         flat_foot = np.clip((0.044 - r_ring) / 0.010, 0.0, 1.0)
-        y_bot = y_bot * (1.0 - flat_foot) + 0.0 * flat_foot
+        y_bot = np.maximum(0.0, y_bot * (1.0 - flat_foot))
         u_ring = x_ring / (2.0 * UV_HALF) + 0.5
         v_ring = z_ring / (2.0 * UV_HALF) + 0.5
         rim_factor = np.clip((s - 0.85) / 0.15, 0.0, 1.0)
@@ -892,8 +897,8 @@ def bake_zafira_maps_and_mesh():
     z_caust_img.resize((512, 512)).save(os.path.join(SCRATCH_DIR, 'zafira_caustics_preview.png'))
 
     # 2. Construct Watertight 3D Rectangular Faceted Tray Mesh + 52-Fluted Hollow Bell Pedestal Mesh
-    # Part A: Rectangular Tray (high-res grid 132 x 74 so diamond pyramids are physically sculpted in 3D!)
-    NX, NZ = 132, 74
+    # Part A: Rectangular Tray (optimized 92 x 52 grid so diamonds stay sculpted while halving GPU triangle cost!)
+    NX, NZ = 92, 52
     u_lin = np.linspace(-1.0, 1.0, NX)
     v_lin = np.linspace(-1.0, 1.0, NZ)
 
@@ -1032,15 +1037,15 @@ def bake_zafira_maps_and_mesh():
         indices.extend([m1, b1, b0])
 
     # Part B: Sculpted 52-Fluted Hollow Bell Pedestal (y = 0.000 to y = 0.071 m)
-    # High angular resolution: 52 flutes * 6 segments per flute = 312 radial slices!
-    P_ANG = N_FLUTES * 6  # 312
+    # 52 flutes * 4 segments per flute = 208 radial slices (crisp geometric flutes, 40% fewer tris!)
+    P_ANG = N_FLUTES * 4  # 208
     p_thetas = np.linspace(0.0, 2.0 * math.pi, P_ANG, endpoint=False)
     # Crisp rounded vertical ribs (caneluras) — matches Photos 2 & 4 verbatim!
     flute_wave = np.power(0.5 + 0.5 * np.cos(N_FLUTES * p_thetas), 0.72)
 
     # Bell profile curve from bottom rim (y=0.000) up to tray underside junction (y=0.0705)
     # Includes outer fluted wall -> bottom rounded beaded lip -> inner hollow bell cavity -> inner ceiling dome!
-    outer_y = np.linspace(0.0025, 0.0705, 30)
+    outer_y = np.linspace(0.0025, 0.0705, 22)
     ped_rings = []  # list of (radius_array, y_val, stype, edge_f)
 
     # Outer fluted bell wall (going from top junction down to bottom foot lip)

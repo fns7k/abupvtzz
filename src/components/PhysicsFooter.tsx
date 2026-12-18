@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import QRCode from 'qrcode';
 import { BRAND } from '@/data/brand';
 import { useAppStore } from '@/store/appStore';
@@ -8,25 +8,23 @@ import { soundEngine } from '@/audio/SoundEngine';
 import './PhysicsFooter.css';
 
 interface PhysicsFooterProps {
-  scrollProgress: number;
-  scrollVelocity: number;
+  visible: boolean;
+  sectionRef: RefObject<HTMLElement | null>;
+  headlineRef: RefObject<HTMLHeadingElement | null>;
   onDropLetters: () => void;
 }
 
 export function PhysicsFooter({
-  scrollProgress,
-  scrollVelocity,
+  visible,
+  sectionRef,
+  headlineRef,
   onDropLetters,
 }: PhysicsFooterProps) {
   const inspectedPiece = useAppStore((s) => s.inspectedPiece);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrSvg, setQrSvg] = useState<string>('');
 
-  const isVisible = inspectedPiece === null && scrollProgress >= 0.79;
-
-  // Dynamic variable Archivo font width driven smoothly by scroll velocity
-  const velocityBoost = Math.min(28, Math.abs(scrollVelocity) * 1.4);
-  const wdth = Math.round(96 + velocityBoost);
+  const isVisible = inspectedPiece === null && visible;
 
   useEffect(() => {
     if (!qrModalOpen || qrSvg) return;
@@ -55,24 +53,20 @@ export function PhysicsFooter({
 
   if (!isVisible) return null;
 
-  const opacity = Math.min(1, (scrollProgress - 0.79) / 0.08);
-
   return (
     <section
+      ref={sectionRef}
       className="physics-footer"
-      style={{ opacity }}
       aria-label="Manifesto Vitazza e Rodapé Interativo"
     >
-      {/* Top Manifesto Header — dynamic Archivo variable width */}
+      {/* Top Manifesto Header — locked 2-line layout, zero reflow jitter while Archivo wdth breathes smoothly */}
       <div className="physics-manifesto">
         <span className="physics-eyebrow">
           04 · MANIFESTO CIRCULAR · {BRAND.location.toUpperCase()}
         </span>
-        <h2
-          className="physics-headline"
-          style={{ fontVariationSettings: `"wdth" ${wdth}, "wght" 700` }}
-        >
-          VIDRO QUE RENASCE EM FORMA DE ARTE
+        <h2 ref={headlineRef} className="physics-headline">
+          <span className="physics-headline-line">VIDRO QUE RENASCE</span>
+          <span className="physics-headline-line">EM FORMA DE ARTE</span>
         </h2>
         <p className="physics-sub">
           {BRAND.originDescription} Arraste ou arremesse as letras de vidro reciclado abaixo.

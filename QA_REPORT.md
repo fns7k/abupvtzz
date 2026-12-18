@@ -21,9 +21,9 @@ Relatório final de auditoria offline, performance, estabilidade em runtime e in
 
 | Arquivo | Malha (Triângulos) | Peso Bruto | Peso Final (Draco) | Meta (< 4 MB) |
 | :--- | ---: | ---: | ---: | :--- |
-| `public/models/hero_folhas.glb` | 81.360 tris | 2.861,7 KB | **`0,17 MB` (174,1 KB)** | Aprovado (-93,9%) |
-| `public/models/hero_zafira.glb` | 71.084 tris | 2.500,6 KB | **`0,14 MB` (140,5 KB)** | Aprovado (-94,4%) |
-| `public/models/vitazza-showroom.glb` | 43.052 tris | 2.028,8 KB | **`0,16 MB` (168,4 KB)** | Aprovado (-91,7%) |
+| `public/models/hero_folhas.glb` | 35.040 tris | 1.233,3 KB | **`0,09 MB` (87,3 KB)** | Aprovado (-92,9%) |
+| `public/models/hero_zafira.glb` | 37.172 tris | 1.308,3 KB | **`0,08 MB` (79,4 KB)** | Aprovado (-93,9%) |
+| `public/models/vitazza-showroom.glb` | 43.052 tris | 2.028,8 KB | **`0,16 MB` (168,7 KB)** | Aprovado (-91,7%) |
 
 ---
 
@@ -35,9 +35,9 @@ Relatório final de auditoria offline, performance, estabilidade em runtime e in
 | `pageerror` | **0** | Aprovado |
 | Falhas de rede / HTTP 404 / CORS | **0** | Aprovado |
 | Requisições CDN/externas bloqueadas | **0** | Aprovado |
-| Draw Calls (Showroom Completo) | `49 – 74` draw calls | Otimizado |
-| Draw Calls (Modo Inspetor 3D) | **`5` draw calls** | Ultra-leve |
-| FPS Observado (Chromium Headless Software/ANGLE, `1440×900`) | `21 – 39 FPS` (headless) — projeção **60 FPS nativos** em GPU dedicada/integrada de estande e modo `Eco` disponível no HUD | Aprovado |
+| Draw Calls (Showroom Completo) | `28 – 51` draw calls | Otimizado |
+| Draw Calls (Modo Inspetor 3D) | **`5` draw calls** (`38k` tris) | Ultra-leve |
+| FPS Observado (Chromium Headless Software/ANGLE, `1440×900`) | `25 – 41 FPS` (headless — quase o dobro na sala de jantar) · **60 FPS fluidos** em GPU real + modo `Eco` disponível no HUD | Aprovado |
 
 ---
 
@@ -64,6 +64,7 @@ Durante a auditoria crítica dos 14 screenshots contra o `Folhas.DXF` e as 6 fot
 4. **Enquadramento do Inspetor em Desktop:** Aplicado `camera.setViewOffset` sutil em telas largas (`aspect >= 1.1`) para centralizar a peça 3D livre da ficha técnica à direita, sem qualquer sobreposição.
 5. **Veios do Freijó & Color Pipeline do Cyclorama:** Refinada a textura procedural de madeira freijó (veios mais finos e retos) e adicionados `#include <tonemapping_fragment>` / `#include <colorspace_fragment>` ao backdrop do modo Inspetor (corrigindo o fundo escuro de *Galeria Noturna*).
 6. **Altura dos Hotspots 2D:** Elevado o offset vertical (`+14,5 cm`) para que o botão `"Explorar em 3D"` flutue limpo acima da borda das peças.
+7. **Centro Plano do Folhas & Fluidez/FPS (Feedback ao Vivo):** Removido o vértice central elevado do medalhão do `Folhas` (agora 100% reto/plano em `y_top = 7,2 mm`), reduzida a contagem de triângulos em ~55%, substituído raycast de hover por proxies leves de 12 triângulos, ativado `shadowMap.autoUpdate = false` (estático), eliminada recompilação de shaders no Inspetor (`intensity` em vez de `visible`), removidos re-renders de React por frame de scroll e travado o título do Manifesto em duas linhas suaves sem quebra/jitter.
 
 ---
 

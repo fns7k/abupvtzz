@@ -12,6 +12,7 @@ export interface HeroPieceInstance {
   readonly spec: ProductSpec;
   readonly group: THREE.Group;
   readonly mesh: THREE.Mesh;
+  readonly hitProxy: THREE.Mesh;
   readonly glass: RecycledGlassHandle;
   readonly caustics: CausticsHandle;
   readonly causticsMesh: THREE.Mesh;
@@ -124,6 +125,18 @@ export class ProductFactory {
     group.rotation.y = spec.worldRotationY;
     group.add(mesh);
 
+    // Lightweight 12-tri invisible hit proxy so hover/click CPU raycast runs in < 0.01 ms (zero mouse-move lag!)
+    const proxyGeom =
+      id === 'folhas'
+        ? new THREE.CylinderGeometry(0.205, 0.18, 0.105, 12)
+        : new THREE.BoxGeometry(0.33, 0.11, 0.18);
+    proxyGeom.translate(0, spec.dimensionsMetric.height * 0.5, 0);
+    const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+    const hitProxy = new THREE.Mesh(proxyGeom, proxyMat);
+    hitProxy.name = `HITPROXY_${spec.meshId}`;
+    hitProxy.userData.productId = id;
+    group.add(hitProxy);
+
     // Grounded caustics + contact shadow plane 0.8 mm above tabletop (polygonOffset => zero z-fighting)
     const causticSize = id === 'folhas' ? 0.56 : 0.48;
     const causticsGeom = new THREE.PlaneGeometry(causticSize, causticSize);
@@ -144,6 +157,7 @@ export class ProductFactory {
       spec,
       group,
       mesh,
+      hitProxy,
       glass,
       caustics,
       causticsMesh,

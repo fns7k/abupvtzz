@@ -18,12 +18,23 @@ import './ShowroomClient.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
+function computeBeatIndex(t: number): number {
+  if (t >= 0.79) return 4;
+  if (t >= 0.52) return 3;
+  if (t >= 0.24) return 2;
+  if (t >= 0.08) return 1;
+  return 0;
+}
+
 export function ShowroomClient() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<SceneManager | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const cursorRef = useRef<HTMLDivElement | null>(null);
+  const progressThumbRef = useRef<HTMLDivElement | null>(null);
+  const footerSectionRef = useRef<HTMLElement | null>(null);
+  const footerHeadlineRef = useRef<HTMLHeadingElement | null>(null);
   const hotspotRefs = useRef<Record<ProductId, HTMLButtonElement | null>>({
     folhas: null,
     zafira: null,
@@ -31,14 +42,17 @@ export function ShowroomClient() {
 
   const savedScrollYRef = useRef(0);
   const autoTourPausedUntilRef = useRef(0);
+  const beatIndexRef = useRef(0);
+  const scrollProgressRef = useRef(0);
+  const rawVelocityRef = useRef(0);
+  const smoothWdthRef = useRef(94);
 
   const inspectedPiece = useAppStore((s) => s.inspectedPiece);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [scrollVelocity, setScrollVelocity] = useState(0);
+  // Only discrete beat transitions trigger React updates (zero 60fps React re-renders during scroll!)
+  const [beatIndex, setBeatIndex] = useState(0);
   const [contextLost, setContextLost] = useState(false);
 
   const markUserActivity = useCallback(() => {
-    // Pause Auto-Tour for 8 seconds whenever user scrolls, clicks, or touches
     autoTourPausedUntilRef.current = performance.now() + 8000;
   }, []);
 
@@ -82,16 +96,19 @@ export function ShowroomClient() {
     sceneRef.current?.setMoldView(enabled);
   }, []);
 
-  const handleSelectChapter = useCallback((scrollT: number) => {
-    markUserActivity();
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const targetY = Math.round(scrollT * maxScroll);
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetY, { duration: 1.35 });
-    } else {
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-    }
-  }, [markUserActivity]);
+  const handleSelectChapter = useCallback(
+    (scrollT: number) => {
+      markUserActivity();
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const targetY = Math.round(scrollT * maxScroll);
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetY, { duration: 1.25 });
+      } else {
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      }
+    },
+    [markUserActivity],
+  );
 
   const handleToggleSound = useCallback(() => {
     const next = !appStore.getState().soundEnabled;
@@ -115,7 +132,7 @@ export function ShowroomClient() {
     sceneRef.current?.applyQuality(next);
   }, []);
 
-  // Global ESC key handler in capture phase (works even if a button currently has keyboard focus!)
+  // Global ESC key handler in capture phase (works even when focus is on a button!)
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape' && appStore.getState().inspectedPiece !== null) {
@@ -128,21 +145,24 @@ export function ShowroomClient() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [handleCloseInspector]);
 
-  // Initialize Three.js SceneManager + Lenis (desktop wheel only) + GSAP ScrollTrigger
   useEffect(() => {
     const canvas = canvasRef.current;
     const track = trackRef.current;
     if (!canvas || !track) return undefined;
+
+    const hotspotWasVisible: Record<ProductId, boolean> = { folhas: false, zafira: false };
 
     const handleHotspotsFrame = (projections: HotspotProjection[]) => {
       for (const proj of projections) {
         const btn = hotspotRefs.current[proj.id];
         if (!btn) continue;
         if (proj.visible) {
+          hotspotWasVisible[proj.id] = true;
           btn.style.opacity = '1';
           btn.style.pointerEvents = 'auto';
           btn.style.transform = `translate3d(${proj.x.toFixed(1)}px, ${proj.y.toFixed(1)}px, 0)`;
-        } else {
+        } else if (hotspotWasVisible[proj.id]) {
+          hotspotWasVisible[proj.id] = false;
           btn.style.opacity = '0';
           btn.style.pointerEvents = 'none';
           btn.style.transform = 'translate3d(-999px, -999px, 0)';
@@ -172,7 +192,7 @@ export function ShowroomClient() {
     sceneRef.current = manager;
     void manager.init();
 
-    // Detect touch/coarse pointer: Lenis runs EXCLUSIVELY for desktop mouse wheel (zero touch conflict!)
+    // Lenis exclusively for desktop mouse wheel; touch mobile uses native scroll
     const isTouchDevice =
       window.matchMedia('(pointer: coarse)').matches ||
       'ontouchstart' in window ||
@@ -181,7 +201,7 @@ export function ShowroomClient() {
     let lenis: Lenis | null = null;
     if (!isTouchDevice) {
       lenis = new Lenis({
-        duration: 1.15,
+        duration: 1.05,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
         syncTouch: false,
@@ -203,33 +223,61 @@ export function ShowroomClient() {
       onUpdate: (self) => {
         if (appStore.getState().inspectedPiece !== null) return;
         const t = self.progress;
+        scrollProgressRef.current = t;
         manager.setScrollProgress(t);
-        setScrollProgress(t);
+
+        // Update progress bar directly via DOM (zero React re-render!)
+        if (progressThumbRef.current) {
+          const s = Math.min(1, Math.max(0.03, t));
+          progressThumbRef.current.style.transform = `scaleY(${s.toFixed(4)})`;
+        }
+
+        // Only update React state when crossing an Act boundary!
+        const nextBeat = computeBeatIndex(t);
+        if (nextBeat !== beatIndexRef.current) {
+          beatIndexRef.current = nextBeat;
+          setBeatIndex(nextBeat);
+        }
 
         const now = performance.now();
         const dtMs = Math.max(16, now - lastScrollTime);
-        const vel = ((window.scrollY - lastScrollVal) / dtMs) * 16;
+        rawVelocityRef.current = Math.abs(((window.scrollY - lastScrollVal) / dtMs) * 16);
         lastScrollVal = window.scrollY;
         lastScrollTime = now;
-        setScrollVelocity(vel);
       },
     });
 
-    // User wheel/touch pauses Auto-Tour immediately
     const pauseTour = () => markUserActivity();
     window.addEventListener('wheel', pauseTour, { passive: true });
     window.addEventListener('touchstart', pauseTour, { passive: true });
 
     let rafScrollId = 0;
-    let lastTourTs = performance.now();
+    let lastTs = performance.now();
     const tickScroll = (now: number) => {
       rafScrollId = requestAnimationFrame(tickScroll);
       lenis?.raf(now);
 
-      // Kiosk Auto-Tour Mode (auto-advances smoothly when active & user is idle)
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      // Only update Act 5 Manifesto DOM styles when actually in Act 5 (zero idle layout work in Acts 1-4!)
+      if (beatIndexRef.current >= 4) {
+        rawVelocityRef.current *= Math.exp(-dt * 6.5);
+        const targetWdth = 94 + Math.min(12, rawVelocityRef.current * 0.35);
+        const nextWdth =
+          smoothWdthRef.current + (targetWdth - smoothWdthRef.current) * Math.min(1, dt * 5.5);
+        if (Math.abs(nextWdth - smoothWdthRef.current) > 0.08 && footerHeadlineRef.current) {
+          smoothWdthRef.current = nextWdth;
+          footerHeadlineRef.current.style.fontVariationSettings = `"wdth" ${nextWdth.toFixed(1)}, "wght" 700`;
+        }
+        if (footerSectionRef.current) {
+          const op = Math.min(1, Math.max(0, (scrollProgressRef.current - 0.79) / 0.08));
+          footerSectionRef.current.style.opacity = op.toFixed(3);
+        }
+      }
+
+      // Kiosk Auto-Tour Mode
       const st = appStore.getState();
-      const dt = Math.min(0.05, (now - lastTourTs) / 1000);
-      lastTourTs = now;
       if (
         st.autoTour &&
         st.loadingProgress >= 1 &&
@@ -238,7 +286,7 @@ export function ShowroomClient() {
       ) {
         const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         const curY = window.scrollY;
-        const speedPx = maxScroll * 0.032; // Gentle museum walkthrough (~31s full tour)
+        const speedPx = maxScroll * 0.032;
         const nextY = curY + speedPx * dt;
         if (nextY >= maxScroll - 2) {
           window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -275,12 +323,10 @@ export function ShowroomClient() {
         />
       </div>
 
-      {/* Magnetic hover ring over hero glass pieces */}
       <div ref={cursorRef} className="magnetic-cursor" aria-hidden="true">
         <span className="magnetic-cursor-dot" />
       </div>
 
-      {/* Scroll narrative spacer driving 5-Act CameraRig */}
       <div ref={trackRef} className="scroll-story-track" aria-hidden="true" />
 
       <Preloader />
@@ -295,7 +341,8 @@ export function ShowroomClient() {
       <SceneHotspots hotspotRefs={hotspotRefs} onInspect={handleOpenInspector} />
 
       <EditorialOverlay
-        scrollProgress={scrollProgress}
+        beatIndex={beatIndex}
+        progressThumbRef={progressThumbRef}
         onInspect={handleOpenInspector}
       />
 
@@ -307,8 +354,9 @@ export function ShowroomClient() {
       />
 
       <PhysicsFooter
-        scrollProgress={scrollProgress}
-        scrollVelocity={scrollVelocity}
+        visible={beatIndex >= 4}
+        sectionRef={footerSectionRef}
+        headlineRef={footerHeadlineRef}
         onDropLetters={() => sceneRef.current?.dropFooterLetters()}
       />
 

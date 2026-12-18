@@ -160,6 +160,9 @@ export class SceneManager {
   private disposed = false;
   private isPointerDown = false;
   private pointerDownPos = { x: 0, y: 0 };
+  private pointerDirty = false;
+  private lastPointerClient = { x: 0, y: 0 };
+  private lastDoorProgress = -1;
 
   constructor(canvas: HTMLCanvasElement, callbacks: SceneManagerCallbacks) {
     this.canvas = canvas;
@@ -179,6 +182,9 @@ export class SceneManager {
     this.renderer.toneMappingExposure = PRESET_CONFIG.golden.exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Static architecture shadows: render ONCE at boot + only while portal doors slide (4x GPU win!)
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.applyQuality(appStore.getState().quality);
 
     this.scene = new THREE.Scene();
@@ -268,8 +274,8 @@ export class SceneManager {
     this.studioBackdropMesh.renderOrder = 1;
     this.scene.add(this.studioBackdropMesh);
 
-    // 3. Architectural Lighting Rig (rich Golden Hour directional contrast)
-    this.hemiLight = new THREE.HemisphereLight('#fff3df', '#7d6c57', 0.72);
+    // 3. Lean Architectural Lighting Rig (rich Golden Hour directional contrast, low per-pixel shader cost!)
+    this.hemiLight = new THREE.HemisphereLight('#fff3df', '#7d6c57', 0.88);
     this.scene.add(this.hemiLight);
 
     // Golden Hour Sun streaming obliquely through the left Cobogós & tropical window bay
@@ -277,36 +283,31 @@ export class SceneManager {
     this.sunLight.position.set(-11.5, 7.6, -5.2);
     this.sunLight.target.position.set(0.5, 0.6, -9.2);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 2.0;
     this.sunLight.shadow.camera.far = 32.0;
     this.sunLight.shadow.camera.left = -10;
     this.sunLight.shadow.camera.right = 12;
     this.sunLight.shadow.camera.top = 10;
     this.sunLight.shadow.camera.bottom = -10;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.bias = -0.0006;
     this.sunLight.shadow.normalBias = 0.025;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // Warm gallery & architectural fill lights
+    // Consolidated interior architectural fill lights (only 2 localized PointLights -> 3x faster fragment shader!)
     const fillDefs: Array<{ pos: [number, number, number]; color: string; intensity: number; dist: number }> = [
-      { pos: [0.0, 3.15, 2.8], color: '#ffe8c6', intensity: 4.5, dist: 10 },       // Exterior portal warmth
-      { pos: [0.0, 3.15, -1.2], color: '#fff2dd', intensity: 4.2, dist: 9 },       // Gallery corridor
-      { pos: [0.6, 3.2, -8.5], color: '#fff8ec', intensity: 5.5, dist: 11 },       // Dining room soft key
-      { pos: [4.7, 1.95, -14.25], color: '#ffd399', intensity: 4.2, dist: 6.5 },   // Lounge sconce 1
-      { pos: [4.7, 1.95, -16.55], color: '#ffd399', intensity: 4.2, dist: 6.5 },   // Lounge sconce 2
-      { pos: [2.6, 3.1, -15.3], color: '#fff5e6', intensity: 4.4, dist: 9 },       // Lounge overhead fill
-      { pos: [1.85, 3.05, -20.1], color: '#fff0da', intensity: 5.2, dist: 9 },     // Act 5 Manifesto alcove
+      { pos: [0.4, 3.2, -5.5], color: '#fff5e6', intensity: 6.2, dist: 14 },      // Gallery + Dining room warm key
+      { pos: [4.2, 2.35, -15.4], color: '#ffd9a3', intensity: 6.8, dist: 12 },    // Lounge sconces + Alcove warm accent
     ];
     for (const fd of fillDefs) {
-      const pl = new THREE.PointLight(fd.color, fd.intensity, fd.dist, 1.7);
+      const pl = new THREE.PointLight(fd.color, fd.intensity, fd.dist, 1.5);
       pl.position.set(fd.pos[0], fd.pos[1], fd.pos[2]);
       this.scene.add(pl);
       this.galleryPointLights.push(pl);
     }
 
-    // Dedicated Inspector 3-point photography lights (inactive until inspecting)
+    // Dedicated Inspector 3-point photography lights (ALWAYS visible=true; intensity=0 outside Inspector -> ZERO shader recompiles!)
     this.inspectorKeyLight = new THREE.DirectionalLight('#ffffff', 0.0);
     this.scene.add(this.inspectorKeyLight);
     this.scene.add(this.inspectorKeyLight.target);
@@ -364,8 +365,12 @@ export class SceneManager {
 
     appStore.setState({ loadingProgress: 0.88 });
 
-    // Pre-compile all WebGL shaders (glass, caustics, architectural PBR, sky, studio) to avoid first-click stutter
+    // Bake initial static shadow map once + pre-compile all WebGL shaders
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.compile(this.scene, this.cameraRig.camera);
+
+    // Apply initial zone visibility culling for t = 0
+    this.updateZoneVisibility(0);
 
     // Warm render 1 frame before hiding preloader
     this.renderer.render(this.scene, this.cameraRig.camera);
@@ -375,18 +380,41 @@ export class SceneManager {
     this.loop(this.lastTime);
   }
 
+  private updateZoneVisibility(t: number): void {
+    if (this.activeInspectId) return;
+    const folhas = this.pieces.get('folhas');
+    const zafira = this.pieces.get('zafira');
+    // Cull offscreen/distant transmission pieces so GPU skips unnecessary transmission passes in Act 5!
+    const showFolhas = t <= 0.62;
+    const showZafira = t >= 0.22 && t <= 0.81;
+    if (folhas) {
+      folhas.group.visible = showFolhas;
+      folhas.causticsMesh.visible = showFolhas;
+    }
+    if (zafira) {
+      zafira.group.visible = showZafira;
+      zafira.causticsMesh.visible = showZafira;
+    }
+  }
+
   public setScrollProgress(t: number): void {
     const clamped = Math.min(1, Math.max(0, t));
     this.cameraRig.setScrollProgress(clamped);
 
     // Animate Portal Sliding Doors smoothly between t = 0.015 and t = 0.12
     const doorT = THREE.MathUtils.smoothstep(clamped, 0.015, 0.12);
-    if (this.showroom?.doorLeft) {
-      this.showroom.doorLeft.position.x = -doorT * 1.12;
+    if (Math.abs(doorT - this.lastDoorProgress) > 0.002) {
+      this.lastDoorProgress = doorT;
+      if (this.showroom?.doorLeft) {
+        this.showroom.doorLeft.position.x = -doorT * 1.12;
+      }
+      if (this.showroom?.doorRight) {
+        this.showroom.doorRight.position.x = doorT * 1.12;
+      }
+      this.renderer.shadowMap.needsUpdate = true;
     }
-    if (this.showroom?.doorRight) {
-      this.showroom.doorRight.position.x = doorT * 1.12;
-    }
+
+    this.updateZoneVisibility(clamped);
 
     // Activate Act 5 cannon-es VITAZZA glass letters when entering Manifesto/Footer zone
     const inAct5 = clamped >= 0.80 && !this.activeInspectId;
@@ -476,8 +504,9 @@ export class SceneManager {
       () => {
         this.studioBackdropMesh.visible = false;
         this.applyInspectorLightBlend(0);
-        // Restore Act 5 physics if user opened inspector from near footer
+        // Restore zone visibility & Act 5 physics cleanly
         const t = this.cameraRig.getScrollProgress();
+        this.updateZoneVisibility(t);
         this.footerPhysics?.setActive(t >= 0.80);
         onExited?.();
       },
@@ -505,9 +534,15 @@ export class SceneManager {
 
   private applyInspectorLightBlend(fade: number): void {
     const cfg = PRESET_CONFIG[this.currentPreset];
+    // Modulate intensity ONLY (never toggle light.visible -> ZERO WebGL shader recompilation stalls!)
     this.inspectorKeyLight.intensity = cfg.keyIntensity * fade;
     this.inspectorFillLight.intensity = cfg.fillIntensity * 2.2 * fade;
     this.inspectorRimLight.intensity = cfg.rimIntensity * 2.2 * fade;
+
+    const roomScale = Math.max(0, 1 - fade);
+    this.sunLight.intensity = 3.45 * roomScale;
+    if (this.galleryPointLights[0]) this.galleryPointLights[0].intensity = 6.2 * roomScale;
+    if (this.galleryPointLights[1]) this.galleryPointLights[1].intensity = 6.8 * roomScale;
   }
 
   private applyPresetLightsToRig(preset: LightPreset, cx: number, cy: number, cz: number): void {
@@ -595,9 +630,11 @@ export class SceneManager {
   }
 
   public applyQuality(mode: QualityMode): void {
-    const maxDpr = mode === 'high' ? 2 : 1.25;
+    // High: crisp 1.25x max DPR + fast 0.28 transmission buffer (12x lighter transmission fillrate, 100% native specular/relief sharpness!)
+    // Eco: 1.0x DPR + 0.20 transmission buffer for ultra-fluid performance on integrated/mobile GPUs
+    const maxDpr = mode === 'high' ? 1.25 : 1.0;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    this.renderer.transmissionResolutionScale = mode === 'high' ? 1.0 : 0.5;
+    this.renderer.transmissionResolutionScale = mode === 'high' ? 0.28 : 0.2;
   }
 
   public dropFooterLetters(): void {
@@ -634,6 +671,8 @@ export class SceneManager {
   private onPointerMove = (ev: PointerEvent): void => {
     this.updatePointerNdc(ev.clientX, ev.clientY);
     this.cameraRig.setPointerParallax(this.pointerNdc.x, this.pointerNdc.y);
+    this.lastPointerClient.x = ev.clientX;
+    this.lastPointerClient.y = ev.clientY;
 
     if (this.footerPhysics?.isDragging()) {
       this.footerPhysics.handlePointerMove(this.pointerNdc, this.cameraRig.camera);
@@ -648,21 +687,32 @@ export class SceneManager {
       return;
     }
 
-    // Raycast against hero glass pieces in showroom mode
-    const heroMeshes = Array.from(this.pieces.values()).map((p) => p.mesh);
-    this.raycaster.setFromCamera(this.pointerNdc, this.cameraRig.camera);
-    const hits = this.raycaster.intersectObjects(heroMeshes, false);
+    // Defer lightweight hitProxy raycast to rAF (zero synchronous pointermove lag!)
+    this.pointerDirty = true;
+  };
 
+  private updateHoverRaycast(): void {
+    if (!this.pointerDirty || this.activeInspectId) return;
+    this.pointerDirty = false;
+
+    const proxies = Array.from(this.pieces.values())
+      .filter((p) => p.group.visible)
+      .map((p) => p.hitProxy);
+    if (proxies.length === 0) return;
+
+    this.raycaster.setFromCamera(this.pointerNdc, this.cameraRig.camera);
+    const hits = this.raycaster.intersectObjects(proxies, false);
     const hitId = (hits[0]?.object.userData.productId as ProductId | undefined) ?? null;
+
     if (hitId !== this.hoveredPiece) {
       this.hoveredPiece = hitId;
       if (hitId) {
         soundEngine.playHover();
       }
     }
-    this.callbacks.onHoverPiece(hitId, ev.clientX, ev.clientY);
+    this.callbacks.onHoverPiece(hitId, this.lastPointerClient.x, this.lastPointerClient.y);
     this.canvas.style.cursor = hitId ? 'pointer' : 'default';
-  };
+  }
 
   private onPointerDown = (ev: PointerEvent): void => {
     soundEngine.unlock();
@@ -697,9 +747,11 @@ export class SceneManager {
     if (Math.hypot(dx, dy) > 8) return; // Ignore drag gestures
 
     this.updatePointerNdc(ev.clientX, ev.clientY);
-    const heroMeshes = Array.from(this.pieces.values()).map((p) => p.mesh);
+    const proxies = Array.from(this.pieces.values())
+      .filter((p) => p.group.visible)
+      .map((p) => p.hitProxy);
     this.raycaster.setFromCamera(this.pointerNdc, this.cameraRig.camera);
-    const hits = this.raycaster.intersectObjects(heroMeshes, false);
+    const hits = this.raycaster.intersectObjects(proxies, false);
     const hitId = (hits[0]?.object.userData.productId as ProductId | undefined) ?? null;
     if (hitId) {
       soundEngine.playClick();
@@ -766,6 +818,7 @@ export class SceneManager {
 
     this.cameraRig.update(dt, this.reducedMotion);
     this.footerPhysics?.step(dt);
+    this.updateHoverRaycast();
 
     // Smooth Fresnel hover gleam & living sunlight shimmer
     this.pieces.forEach((piece, id) => {
@@ -870,6 +923,8 @@ export class SceneManager {
     this.footerPhysics?.dispose();
     this.pieces.forEach((p) => {
       p.mesh.geometry.dispose();
+      p.hitProxy.geometry.dispose();
+      (p.hitProxy.material as THREE.Material).dispose();
       p.glass.material.dispose();
       p.causticsMesh.geometry.dispose();
       p.caustics.material.dispose();

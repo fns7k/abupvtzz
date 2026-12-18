@@ -33,8 +33,8 @@ Arquivo CAD inspecionado: `C:\Users\vendas03\Downloads\Folhas.DXF` (AutoCAD `AC1
 | **Altura Total** | 9,5 cm | `9,50 cm` (base exata em `y = 0.000 m`) | Validado |
 | **Contagem de Pétalas** | 12 folhas largas + 12 pétalas lisas (24 total) | 12 + 12 = 24 pétalas radiais com fendas profundas | Validado |
 | **Relevo das Nervuras** | Samambaia / espinha de peixe no verso + fundo stippled fosco | Extraído de 1.649 vetores reais do `Folhas.DXF` + relevo físico 3D no verso + normalMap 2048px | Validado |
-| **Medalhão Central** | Disco liso `Ø 3,1 cm` + coroa acetinada `Ø 6,2 cm` | Rebaixado em geometria 3D + `roughnessMap` diferenciado (`0.035` vs `0.31`) | Validado |
-| **Malha / Peso Draco** | < 4 MB | 40.682 vértices / 81.360 triângulos · **`0,17 MB` (173,4 KB)** | Validado |
+| **Medalhão Central** | Disco liso plano `Ø 3,1 cm` + coroa acetinada `Ø 6,2 cm` | Base central 100% plana (`y_top = 7,2 mm` uniforme, zero bico/cone central) + `roughnessMap` diferenciado (`0.035` vs `0.31`) | Validado |
+| **Malha / Peso Draco** | < 4 MB | 17.522 vértices / 35.040 triângulos · **`0,09 MB` (87,3 KB)** | Validado |
 | **Peça Limpa e Vazia** | Obrigatório | 100% limpa e vazia (sem frutas/objetos) | Validado |
 
 ### Peça 2 — `HERO_Travessa_Zafira` (`public/models/hero_zafira.glb`)
@@ -46,7 +46,7 @@ Arquivo CAD inspecionado: `C:\Users\vendas03\Downloads\Folhas.DXF` (AutoCAD `AC1
 | **Junção Central** | Anel/poço circular concêntrico espesso verde-esmeralda escuro visto de cima | Cavidade oca interna no pedestal + anel espesso em `thicknessMap` (`#2A5B4E` Beer-Lambert) | Validado |
 | **Pedestal / Pé** | Campânula cônica acinturada (`Ø ~12,3 cm`) com caneluras verticais contínuas | 52 caneluras verticais esculpidas diretamente na malha 3D (`312` divisões radiais) + borda inferior facetada | Validado |
 | **Imperfeições Naturais** | Micro-bolhas esparsas e leve ondulação de prensagem | Ruído procedural orgânico de baixa frequência + micro-bolhas 3D esparsas visíveis em macro | Validado |
-| **Malha / Peso Draco** | < 4 MB | 35.546 vértices / 71.084 triângulos · **`0,14 MB` (139,1 KB)** | Validado |
+| **Malha / Peso Draco** | < 4 MB | 18.590 vértices / 37.172 triângulos · **`0,08 MB` (79,4 KB)** | Validado |
 | **Peça Limpa e Vazia** | Obrigatório | 100% limpa e vazia (sem doces/objetos) | Validado |
 
 ---
