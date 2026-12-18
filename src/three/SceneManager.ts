@@ -359,8 +359,18 @@ export class SceneManager {
     zafira.glass.material.envMap = this.reflectionEnvs.zafiraEnv;
     this.scene.environment = this.reflectionEnvs.folhasEnv;
 
-    // Build Act 5 cannon-es 3D glass VITAZZA letters using real showroom envMap
-    this.footerPhysics = new FooterPhysics(this.reflectionEnvs.zafiraEnv);
+    // Build Act 5 cannon-es 3D glass VITAZZA letters + grounded honed travertine gallery plinth
+    const [plinthAlbedo, plinthNormal, plinthRough] = await Promise.all([
+      this.envLoader.loadTexture('/textures/arch_travertine_albedo.png', { srgb: true }),
+      this.envLoader.loadTexture('/textures/arch_travertine_normal.png'),
+      this.envLoader.loadTexture('/textures/arch_travertine_rough.png'),
+    ]);
+    this.footerPhysics = new FooterPhysics(this.reflectionEnvs.zafiraEnv, {
+      albedo: plinthAlbedo,
+      normal: plinthNormal,
+      roughness: plinthRough,
+    });
+    this.scene.add(this.footerPhysics.plinthGroup);
     this.scene.add(this.footerPhysics.group);
 
     appStore.setState({ loadingProgress: 0.88 });
@@ -461,9 +471,12 @@ export class SceneManager {
 
     this.cameraRig.enterInspector(piece, (fade) => {
       this.studioBackdropUniforms.uOpacity.value = fade;
-      // Hide showroom meshes once studio cyclorama is fully opaque (>0.88) so underside 360° orbit has ZERO table occlusion!
+      // Hide showroom meshes & rear plinth once studio cyclorama is fully opaque (>0.88) so underside 360° orbit has ZERO occlusion!
       if (this.showroom) {
         this.showroom.root.visible = fade < 0.88;
+      }
+      if (this.footerPhysics) {
+        this.footerPhysics.plinthGroup.visible = fade < 0.88;
       }
       this.applyInspectorLightBlend(fade);
     });
@@ -483,6 +496,9 @@ export class SceneManager {
 
     if (this.showroom) {
       this.showroom.root.visible = true;
+    }
+    if (this.footerPhysics) {
+      this.footerPhysics.plinthGroup.visible = true;
     }
     this.pieces.forEach((p) => {
       p.group.visible = true;

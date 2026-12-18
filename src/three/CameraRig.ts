@@ -47,8 +47,8 @@ export class CameraRig {
         new THREE.Vector3(2.15, 1.34, -13.15),  // 0.58 Act 3: Entering Sandstone Lounge
         new THREE.Vector3(3.68, 1.12, -14.84),  // 0.66 Act 3 HERO: Intimate 3/4 portrait of Travessa Zafira on marble
         new THREE.Vector3(2.62, 1.36, -16.90),  // 0.77 Act 3->5: Turning into Manifesto Alcove
-        new THREE.Vector3(1.85, 1.52, -18.55),  // 0.89 Act 5: Manifesto typography framing
-        new THREE.Vector3(1.85, 1.54, -19.05),  // 1.00 Act 5: Interactive cannon-es VITAZZA glass letters
+        new THREE.Vector3(1.85, 1.48, -18.75),  // 0.89 Act 5: Manifesto typography framing
+        new THREE.Vector3(1.85, 1.38, -19.32),  // 1.00 Act 5: Interactive VITAZZA letters resting solidly on travertine plinth
       ],
       false,
       'catmullrom',
@@ -67,8 +67,8 @@ export class CameraRig {
         new THREE.Vector3(4.45, 0.94, -15.4),   // Sideboard approach
         new THREE.Vector3(4.55, 0.89, -15.4),   // Zafira hero focus
         new THREE.Vector3(2.05, 1.32, -20.5),   // Alcove transition
-        new THREE.Vector3(1.85, 1.45, -22.8),   // Manifesto horizon
-        new THREE.Vector3(1.85, 1.24, -21.5),   // VITAZZA 3D physics arena
+        new THREE.Vector3(1.85, 1.25, -22.5),   // Manifesto horizon
+        new THREE.Vector3(1.85, 0.96, -21.35),  // VITAZZA 3D letters grounded on travertine gallery plinth
       ],
       false,
       'catmullrom',

@@ -10,16 +10,26 @@ interface LetterEntity {
   homeX: number;
 }
 
+export interface FooterPlinthTextures {
+  albedo: THREE.Texture;
+  normal: THREE.Texture;
+  roughness: THREE.Texture;
+}
+
 /**
  * Act 5 interactive cannon-es rigid-body physics for the 7 translucent
- * recycled sea-green glass letters "V I T A Z Z A".
+ * recycled sea-green glass letters "V I T A Z Z A" resting solidly on a
+ * monolithic honed travertine architectural gallery plinth (y = 0.00 -> 0.72 m).
  * Supports mouse & touch drag/fling + velocity-proportional Web Audio glass impacts.
  */
 export class FooterPhysics {
   public readonly group = new THREE.Group();
+  public readonly plinthGroup = new THREE.Group();
   private readonly world: CANNON.World;
   private readonly letters: LetterEntity[] = [];
   private readonly material: THREE.MeshPhysicalMaterial;
+  private readonly plinthMaterials: THREE.Material[] = [];
+  private readonly plinthGeometries: THREE.BufferGeometry[] = [];
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 21.35);
   private readonly raycaster = new THREE.Raycaster();
   private readonly dragHit = new THREE.Vector3();
@@ -30,15 +40,19 @@ export class FooterPhysics {
   private dragVelocity = new THREE.Vector3();
   private lastDragPos = new THREE.Vector3();
 
-  // World-space arena directly in front of the Act 5 Manifesto camera (x=1.85, y=1.54, z=-19.05 -> looking at z=-21.5)
+  // World-space arena directly in front of the Act 5 Manifesto camera
   private readonly arenaCenterX = 1.85;
   private readonly arenaZ = -21.35;
   private readonly floorY = 0.72;
-  private readonly halfWidth = 1.65;
+  private readonly halfWidth = 1.62;
 
-  constructor(envMap: THREE.Texture | null) {
+  constructor(envMap: THREE.Texture | null, plinthTextures?: FooterPlinthTextures) {
     this.group.name = 'ACT5_Physics_VITAZZA';
+    this.plinthGroup.name = 'ACT5_Travertine_Plinth';
     this.material = createFooterGlassLetterMaterial(envMap);
+
+    // Build real 3D architectural honed travertine gallery plinth resting flush at y = 0.000 -> y = 0.720 m!
+    this.buildGalleryPlinth(plinthTextures);
 
     this.world = new CANNON.World();
     this.world.gravity.set(0, -10.8, 0);
@@ -110,8 +124,9 @@ export class FooterPhysics {
       const body = new CANNON.Body({
         mass: 1.35,
         material: glassMat,
-        shape: new CANNON.Box(new CANNON.Vec3(size.x * 0.48, size.y * 0.48, size.z * 0.5)),
-        position: new CANNON.Vec3(homeX, this.floorY + 2.4 + idx * 0.24, this.arenaZ),
+        // Exact bounding half-extents so every letter rests flush on the travertine plinth surface (y = 0.720 m)
+        shape: new CANNON.Box(new CANNON.Vec3(size.x * 0.5, size.y * 0.5, size.z * 0.5)),
+        position: new CANNON.Vec3(homeX, this.floorY + 1.8 + idx * 0.22, this.arenaZ),
         linearDamping: 0.14,
         angularDamping: 0.22,
       });
@@ -132,6 +147,72 @@ export class FooterPhysics {
     });
 
     this.group.visible = false;
+  }
+
+  private buildGalleryPlinth(textures?: FooterPlinthTextures): void {
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#e8e0d2'),
+      map: textures?.albedo ?? null,
+      normalMap: textures?.normal ?? null,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: textures?.roughness ?? null,
+      roughness: 0.76,
+      metalness: 0.0,
+    });
+    const bronzeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#4a3a2b'),
+      roughness: 0.4,
+      metalness: 0.78,
+    });
+    const shadowStripMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#3a4c46'),
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    this.plinthMaterials.push(stoneMat, bronzeMat, shadowStripMat);
+
+    // Top monolithic travertine slab: y from 0.650 to EXACT 0.720 m (flush with cannon-es floorY!)
+    const topGeom = new THREE.BoxGeometry(3.48, 0.07, 0.56);
+    const topMesh = new THREE.Mesh(topGeom, stoneMat);
+    topMesh.position.set(this.arenaCenterX, this.floorY - 0.035, this.arenaZ);
+    topMesh.castShadow = true;
+    topMesh.receiveShadow = true;
+    topMesh.matrixAutoUpdate = false;
+    topMesh.updateMatrix();
+
+    // Sculptural travertine architectural plinth body: y from 0.070 to 0.650 m
+    const bodyGeom = new THREE.BoxGeometry(3.18, 0.58, 0.44);
+    const bodyMesh = new THREE.Mesh(bodyGeom, stoneMat);
+    bodyMesh.position.set(this.arenaCenterX, 0.36, this.arenaZ);
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    bodyMesh.matrixAutoUpdate = false;
+    bodyMesh.updateMatrix();
+
+    // Recessed brushed-bronze floating-shadow plinth base resting flush on showroom floor y = 0.000 -> 0.070 m
+    const baseGeom = new THREE.BoxGeometry(2.98, 0.07, 0.38);
+    const baseMesh = new THREE.Mesh(baseGeom, bronzeMat);
+    baseMesh.position.set(this.arenaCenterX, 0.035, this.arenaZ);
+    baseMesh.castShadow = true;
+    baseMesh.receiveShadow = true;
+    baseMesh.matrixAutoUpdate = false;
+    baseMesh.updateMatrix();
+
+    // Subtle soft ambient occlusion strip directly on the tabletop under the resting letters
+    const aoGeom = new THREE.PlaneGeometry(3.15, 0.24);
+    aoGeom.rotateX(-Math.PI / 2);
+    const aoMesh = new THREE.Mesh(aoGeom, shadowStripMat);
+    aoMesh.position.set(this.arenaCenterX, this.floorY + 0.0009, this.arenaZ);
+    aoMesh.renderOrder = 4;
+    aoMesh.matrixAutoUpdate = false;
+    aoMesh.updateMatrix();
+
+    this.plinthGeometries.push(topGeom, bodyGeom, baseGeom, aoGeom);
+    this.plinthGroup.add(topMesh, bodyMesh, baseMesh, aoMesh);
   }
 
   private addStaticPlane(pos: CANNON.Vec3, quat: CANNON.Quaternion, mat: CANNON.Material): void {
@@ -338,5 +419,7 @@ export class FooterPhysics {
   public dispose(): void {
     this.letters.forEach((l) => l.mesh.geometry.dispose());
     this.material.dispose();
+    this.plinthGeometries.forEach((g) => g.dispose());
+    this.plinthMaterials.forEach((m) => m.dispose());
   }
 }
