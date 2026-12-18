@@ -1,0 +1,366 @@
+.inspection {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 21;
+  color: var(--ink);
+  --skin: #fffdf3bd;
+  --rail: 1px solid #26332c36;
+  animation: inspectorIn 0.55s var(--ease) both;
+}
+.inspection.night {
+  color: #f4f1ec;
+  --skin: #162f2ed9;
+  --rail: 1px solid #ffffff36;
+}
+.inspection button,
+.facts,
+.orbitbar {
+  pointer-events: auto;
+}
+.i-btn,
+.facts,
+.orbitbar {
+  position: absolute;
+  background: var(--skin);
+  border: 1px solid #ffffff42;
+  backdrop-filter: blur(24px);
+  box-shadow: 0 2px 15px #101c1810;
+  transition: background 0.4s;
+}
+.i-btn,
+.orbitbar {
+  border-radius: 40px;
+  font-size: 14px;
+  height: 46px;
+}
+.i-btn {
+  top: calc(28px + env(safe-area-inset-top));
+  gap: 12px;
+  padding: 0 20px;
+  font-weight: 480;
+}
+.return {
+  left: var(--side);
+}
+.swap {
+  right: var(--side);
+}
+.i-btn:hover,
+.facts button:hover,
+.orbitbar button:hover {
+  background: #b5d7cda8;
+}
+.facts {
+  top: 52%;
+  right: var(--side);
+  transform: translateY(-50%);
+  border-radius: 24px;
+  padding: clamp(21px, 2.2vw, 42px);
+  width: clamp(295px, 28vw, 450px);
+  max-height: calc(100dvh - 182px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.facts h2 {
+  font-size: clamp(44px, 4.1vw, 68px);
+  font-weight: 370;
+  letter-spacing: -0.06em;
+  margin: 6px 0 12px;
+}
+.facts .eyebrow {
+  font-size: 10px;
+}
+.specs {
+  display: flex;
+  flex-direction: column;
+  font-weight: 510;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.detail,
+.facts details p {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 370;
+  margin-top: 12px;
+}
+.facts fieldset {
+  border: none;
+  margin: 23px 0 0;
+  padding: 0;
+}
+.facts legend {
+  margin-bottom: 10px;
+}
+.facts fieldset button {
+  font-size: 13px;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  justify-content: flex-start;
+  border-radius: 20px;
+  padding: 0 10px;
+}
+.facts fieldset button[aria-pressed='true'] {
+  background: #5a907d33;
+}
+.facts fieldset button[aria-pressed='true']:after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-bottom: 1.5px solid;
+  border-left: 1.5px solid;
+  margin-left: auto;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.facts fieldset i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #172b2724;
+}
+.facts .studio i {
+  background: white;
+}
+.facts .golden i {
+  background: linear-gradient(#fae5aa, #c7893c);
+}
+.facts .night i {
+  background: linear-gradient(#536a75, #0c1823);
+}
+.facts .mold,
+.facts summary {
+  width: 100%;
+  height: 44px;
+  font-size: 13px;
+  gap: 9px;
+  display: flex;
+  align-items: center;
+  border-top: var(--rail);
+  margin-top: 13px;
+}
+.mold i {
+  width: 32px;
+  height: 18px;
+  border-radius: 28px;
+  background: #7b908a75;
+  margin-left: auto;
+  padding: 3px;
+}
+.mold i:before {
+  display: block;
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.3s;
+}
+.mold[aria-pressed='true'] i {
+  background: #3e806f;
+}
+.mold[aria-pressed='true'] i:before {
+  transform: translateX(14px);
+}
+.facts summary {
+  cursor: pointer;
+  list-style: none;
+  justify-content: space-between;
+  margin: 0;
+}
+.facts summary::-webkit-details-marker {
+  display: none;
+}
+.facts details[open] svg {
+  transform: rotate(180deg);
+}
+.facts details p {
+  margin-top: 0;
+  font-size: 13px;
+}
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 13px;
+  font-size: 12px;
+  font-weight: 470;
+}
+.orbitbar {
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  left: 35%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+}
+.orbitbar button {
+  height: 42px;
+  width: 44px;
+  border-radius: 50%;
+}
+.orbitbar span {
+  border-inline: var(--rail);
+  gap: 10px;
+  padding: 2px 17px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+@keyframes inspectorIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-height: 740px) and (min-width: 761px), (max-height: 520px) {
+  .facts {
+    padding: 17px 20px;
+    max-height: calc(100dvh - 100px);
+    top: calc(50% + 26px);
+  }
+  .facts fieldset {
+    margin-top: 13px;
+  }
+  .facts h2 {
+    font-size: 39px;
+  }
+  .facts .detail {
+    display: none;
+  }
+  .i-btn {
+    top: 13px;
+    height: 39px;
+  }
+  .orbitbar {
+    bottom: 14px;
+  }
+  .facts .badge {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 760px) and (min-height: 521px) {
+  .i-btn {
+    font-size: 12px;
+    gap: 7px;
+    padding: 0 14px;
+    top: calc(16px + env(safe-area-inset-top));
+    height: 42px;
+  }
+  .facts {
+    transform: none;
+    top: auto;
+    bottom: 0;
+    right: 0;
+    border-radius: 24px 24px 0 0;
+    width: 100%;
+    height: 38dvh;
+    max-height: 38dvh;
+    padding: 18px var(--side) calc(25px + env(safe-area-inset-bottom));
+  }
+  .facts h2 {
+    font-size: 32px;
+    margin: 4px 0 8px;
+  }
+  .facts .eyebrow {
+    font-size: 9px;
+  }
+  .detail,
+  .facts legend {
+    display: none;
+  }
+  .specs {
+    font-size: 12px;
+    flex-direction: row;
+    gap: 15px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .facts fieldset {
+    display: flex;
+    gap: 4px;
+    margin-top: 12px;
+  }
+  .facts fieldset button {
+    font-size: 11px;
+    padding: 0 5px;
+    gap: 4px;
+    white-space: nowrap;
+    justify-content: center;
+  }
+  .facts fieldset button[aria-pressed='true']:after {
+    display: none;
+  }
+  .facts fieldset i {
+    width: 10px;
+    height: 10px;
+  }
+  .facts .mold,
+  .facts summary {
+    height: 41px;
+  }
+  .facts .mold {
+    margin-top: 10px;
+  }
+  .badge {
+    margin-top: 6px;
+  }
+  .orbitbar {
+    left: 50%;
+    height: 40px;
+    bottom: calc(38dvh + 10px);
+  }
+  .orbitbar span {
+    font-size: 12px;
+  }
+  .orbitbar button {
+    width: 37px;
+  }
+}
+@media (max-height: 520px) and (max-width: 900px) {
+  .facts {
+    width: 33vw;
+    right: 2vw;
+    padding: 16px;
+  }
+  .orbitbar {
+    left: 32%;
+    height: 36px;
+  }
+  .i-btn {
+    font-size: 12px;
+  }
+}
+.light-turn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  height: 38px;
+  padding: 0 9px;
+  margin-top: 5px;
+}
+.light-turn input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #44776b;
+  cursor: ew-resize;
+  height: 16px;
+}
+.light-turn + .mold {
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  .light-turn {
+    height: 31px;
+    margin: 2px 0 0;
+    padding: 0;
+  }
+  .facts .light-turn + .mold {
+    margin: 1px 0 0;
+  }
+}

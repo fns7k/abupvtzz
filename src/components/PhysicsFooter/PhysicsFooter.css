@@ -1,0 +1,348 @@
+.vit-end {
+  --ink-end: #203e36;
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+  padding: max(94px, 12svh) 0 max(24px, env(safe-area-inset-bottom));
+  color: var(--ink-end);
+  background: radial-gradient(ellipse at 46% 105%, #b5d8c844, transparent 54%), #f4f1ec;
+  opacity: var(--end, 0);
+  text-align: center;
+  pointer-events: auto;
+}
+.vit-end[inert] {
+  pointer-events: none;
+}
+.vit-end button,
+.vit-end a {
+  color: inherit;
+  touch-action: manipulation;
+  text-decoration: none;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  font: inherit;
+  padding: 0;
+}
+.vit-end a:focus-visible,
+.vit-end button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+}
+.vit-end button svg,
+.vit-end a svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vit-end-invite,
+.vit-end-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.vit-end-invite {
+  gap: clamp(18px, 3.5svh, 50px);
+}
+.vit-end-invite p,
+.vit-end-contact p {
+  margin: 0;
+  font-size: clamp(10px, 0.76vw, 14px);
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+.vit-end-invite h2,
+.vit-end-contact h2 {
+  margin: 0;
+  font-size: clamp(38px, min(5.85vw, 10svh), 145px);
+  line-height: 1;
+  font-weight: 360;
+  letter-spacing: -0.065em;
+  font-variation-settings: 'wdth' 106;
+  text-wrap: balance;
+}
+.vit-end .vit-end-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 24px;
+  min-height: clamp(48px, 6.4svh, 70px);
+  font-size: clamp(14px, 1vw, 18px);
+  font-weight: 500;
+  border-radius: 99px;
+  background: var(--ink-end);
+  color: #fbf9f4;
+  transition: background-color 0.25s;
+}
+.vit-end .vit-end-action:hover {
+  background: #386559;
+}
+.vit-end .vit-end-action:focus-visible {
+  outline-color: var(--ink-end);
+}
+.vit-end-action svg,
+.vit-end-base a svg {
+  transition: transform 0.28s ease;
+}
+.vit-end-action:hover svg {
+  transform: translateX(3px);
+}
+.vit-end-stage {
+  position: relative;
+  user-select: none;
+  margin-bottom: clamp(14px, 3svh, 40px);
+}
+.vit-end-hint {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.vit-end:not([inert]) .vit-end-stage:not([data-touched]) .vit-end-hint {
+  opacity: 0.72;
+  transition-delay: 0.8s;
+}
+.vit-end-stage button[data-letter] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1cap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: inherit;
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variation-settings: 'wdth' 109;
+  color: #7eb6a8;
+  transform: translateY(120vh);
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.24s;
+}
+.vit-end-stage button[data-letter]:hover {
+  filter: brightness(1.055) saturate(1.28);
+}
+.vit-end-stage button[data-letter]:active {
+  cursor: grabbing;
+}
+@supports (background-clip: text) {
+  .vit-end-stage button[data-letter] {
+    color: #76a797;
+    text-shadow:
+      0.002em -0.004em 0.002em #ffffffb0,
+      0.006em -0.008em 0.01em #43685647,
+      -0.003em 0.003em 0.002em #ffffff95,
+      0.001em 0.009em 0.001em #426e5dc0,
+      0.001em 0.018em 0.004em #42806ea0,
+      0.008em 0.042em 0.035em #415b523b;
+  }
+  .vit-end-stage button[data-letter]::after {
+    content: attr(data-letter);
+    pointer-events: none;
+    position: absolute;
+    text-shadow: none;
+    color: transparent;
+    background:
+      linear-gradient(119deg, #fff0 18%, #ffffff96 29%, #fff0 39%, #fff0 65%, #ffffff6b 66%, #fff0 69%),
+      linear-gradient(
+        15deg,
+        #5c9686 0%,
+        #a3c9bb 18%,
+        #cce3d7 29%,
+        #a1ccbe 43%,
+        #c6dfd4 69%,
+        #aed3c7 82%,
+        #739e91 100%
+      );
+    background-clip: text;
+    -webkit-text-stroke: max(0.7px, 0.005em) #487d70ac;
+  }
+  .vit-end-stage button[data-letter]:focus-visible {
+    outline-color: var(--ink-end);
+  }
+}
+.vit-end-base {
+  margin: 0 3.25vw;
+  border-top: 1px solid #203e3633;
+  padding-top: clamp(14px, 2.7svh, 32px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-size: clamp(12px, 0.97vw, 17px);
+}
+.vit-end-base span {
+  justify-self: start;
+}
+.vit-end-base nav,
+.vit-end-base a,
+.vit-end-base .vit-end-replay {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vit-end-base nav {
+  gap: clamp(12px, 2vw, 32px);
+}
+.vit-end-base .vit-end-replay {
+  justify-self: end;
+  gap: 8px;
+}
+.vit-end-base a:hover svg {
+  transform: translate(2px, -2px);
+}
+.vit-end-replay svg {
+  transition: transform 0.5s;
+}
+.vit-end-replay:hover svg {
+  transform: rotate(-60deg);
+}
+
+.vit-end-dialog {
+  width: min(450px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  color: var(--ink-end);
+  border: none;
+  border-radius: 26px;
+  background: #f4f1ec;
+  overscroll-behavior: contain;
+}
+.vit-end-dialog::backdrop {
+  background: #10241f7a;
+  backdrop-filter: blur(9px);
+}
+.vit-end-contact {
+  padding: 44px 28px 30px;
+  gap: 14px;
+}
+.vit-end-contact .vit-end-close {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.vit-end-close:hover {
+  background: #203e3611;
+}
+.vit-end-contact h2 {
+  font-size: clamp(26px, 7vw, 36px);
+}
+.vit-end-contact span,
+.vit-end-contact .vit-end-email {
+  font-size: 14px;
+  max-width: 320px;
+  line-height: 1.45;
+}
+.vit-end-qr {
+  width: clamp(164px, 29svh, 238px);
+  background: white;
+  border-radius: 12px;
+}
+.vit-end-contact .vit-end-email {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  margin-top: -8px;
+}
+
+@media (max-width: 780px) {
+  .vit-end {
+    grid-template-rows: minmax(0, 1.45fr) minmax(0, 1fr) auto;
+    padding-top: max(116px, 16svh);
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .vit-end-invite {
+    gap: clamp(16px, 3.75svh, 34px);
+  }
+  .vit-end-invite h2 {
+    max-width: 94%;
+    font-size: clamp(33px, min(11.6vw, 7svh), 74px);
+    line-height: 0.98;
+  }
+  .vit-end-hint {
+    top: 32%;
+  }
+  .vit-end-stage button[data-letter] {
+    font-variation-settings: 'wdth' 76;
+  }
+  .vit-end-base {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 20px;
+  }
+  .vit-end-base nav {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .vit-end-base a {
+    gap: 2px;
+  }
+  .vit-end-base a svg {
+    width: 12px;
+  }
+}
+@media (max-width: 366px) {
+  .vit-end-base {
+    font-size: 11px;
+  }
+  .vit-end-base a svg {
+    width: 10px;
+  }
+}
+@media (max-height: 555px) {
+  .vit-end {
+    padding-top: 80px;
+    padding-bottom: 12px;
+  }
+  .vit-end-invite {
+    gap: 12px;
+  }
+  .vit-end-invite h2 {
+    font-size: clamp(23px, 6.5svh, 36px);
+  }
+  .vit-end-invite p {
+    display: none;
+  }
+  .vit-end-invite .vit-end-action {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .vit-end-stage {
+    margin-bottom: 8px;
+  }
+  .vit-end-hint {
+    display: none;
+  }
+  .vit-end-base {
+    padding-top: 9px;
+    row-gap: 10px;
+  }
+  .vit-end-base nav {
+    justify-content: space-evenly;
+  }
+}

@@ -1,19 +1,19 @@
-import * as THREE from 'three';
+import * as THREE from 'three'
 
 export interface CausticsUniforms {
-  uCausticsMap: { value: THREE.Texture };
-  uLightDir: { value: THREE.Vector3 };
-  uCausticColor: { value: THREE.Color };
-  uShadowColor: { value: THREE.Color };
-  uIntensity: { value: number };
-  uShadowStrength: { value: number };
-  uFade: { value: number }; // 1 = resting on table, 0 = elevated in Inspector
-  uTime: { value: number };
+  uCausticsMap: { value: THREE.Texture }
+  uLightDir: { value: THREE.Vector3 }
+  uCausticColor: { value: THREE.Color }
+  uShadowColor: { value: THREE.Color }
+  uIntensity: { value: number }
+  uShadowStrength: { value: number }
+  uFade: { value: number } // 1 = resting on table, 0 = elevated in Inspector
+  uTime: { value: number }
 }
 
 export interface CausticsHandle {
-  material: THREE.ShaderMaterial;
-  uniforms: CausticsUniforms;
+  material: THREE.ShaderMaterial
+  uniforms: CausticsUniforms
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -22,7 +22,7 @@ void main() {
   vUv = uv;
   gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
 }
-`;
+`
 
 const FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D uCausticsMap;
@@ -47,14 +47,14 @@ void main() {
 
   // Soft radial border mask so quad edges are completely invisible
   float edgeDist = length( ( vUv - 0.5 ) * 2.0 );
-  float edgeMask = smoothstep( 1.0, 0.78, edgeDist );
+  float edgeMask = 1.0 - smoothstep( 0.78, 1.0, edgeDist );
 
   // Subtle living sunlight shimmer (organic air/foliage modulation, extremely restrained)
   float shimmer = 0.96 + 0.04 * sin( uTime * 0.7 + vUv.x * 8.0 + vUv.y * 6.0 );
 
   float causticLight = pow( clamp( cSample.r, 0.0, 1.0 ), 0.85 ) * uIntensity * shimmer * edgeMask;
   // Keep contact shadow concentrated softly under the physical base footprint; outer halo stays airy & luminous
-  float centerRadial = smoothstep( 0.56, 0.14, edgeDist );
+  float centerRadial = 1.0 - smoothstep( 0.14, 0.56, edgeDist );
   float softShadow = cSample.g * uShadowStrength * edgeMask * ( 0.22 + 0.55 * centerRadial );
   float contactAo = contactSample.b * ( uShadowStrength * 0.62 ) * centerRadial;
 
@@ -68,7 +68,7 @@ void main() {
   if ( finalAlpha < 0.004 ) discard;
   gl_FragColor = vec4( col, finalAlpha );
 }
-`;
+`
 
 /**
  * Physically grounded caustic + contact-shadow projection shader.
@@ -84,7 +84,7 @@ export function createCausticsMaterial(causticsMap: THREE.Texture): CausticsHand
     uShadowStrength: { value: 0.75 },
     uFade: { value: 1.0 },
     uTime: { value: 0.0 },
-  };
+  }
 
   const material = new THREE.ShaderMaterial({
     uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
@@ -96,7 +96,7 @@ export function createCausticsMaterial(causticsMap: THREE.Texture): CausticsHand
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
     side: THREE.FrontSide,
-  });
+  })
 
-  return { material, uniforms };
+  return { material, uniforms }
 }

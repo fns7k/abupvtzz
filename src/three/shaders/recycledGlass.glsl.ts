@@ -1,30 +1,31 @@
-import * as THREE from 'three';
+import * as THREE from 'three'
 
 export interface RecycledGlassUniforms {
-  uReliefNormalMap: { value: THREE.Texture };
-  uReliefRoughnessMap: { value: THREE.Texture };
-  uThicknessMap: { value: THREE.Texture };
-  uAoMap: { value: THREE.Texture };
-  uMoldView: { value: number };
-  uHoverGlow: { value: number };
-  uPieceType: { value: number }; // 0 = Folhas, 1 = Zafira
-  uLightDir: { value: THREE.Vector3 };
-  uLightColor: { value: THREE.Color };
-  uTime: { value: number };
+  uBasis: { value: THREE.Matrix3 }
+  uReliefNormalMap: { value: THREE.Texture }
+  uReliefRoughnessMap: { value: THREE.Texture }
+  uThicknessMap: { value: THREE.Texture }
+  uAoMap: { value: THREE.Texture }
+  uMoldView: { value: number }
+  uHoverGlow: { value: number }
+  uPieceType: { value: number } // 0 = Folhas, 1 = Zafira
+  uLightDir: { value: THREE.Vector3 }
+  uLightColor: { value: THREE.Color }
+  uTime: { value: number }
 }
 
 export interface RecycledGlassOptions {
-  pieceType: 'folhas' | 'zafira';
-  reliefNormalMap: THREE.Texture;
-  reliefRoughnessMap: THREE.Texture;
-  thicknessMap: THREE.Texture;
-  aoMap: THREE.Texture;
-  envMap?: THREE.Texture | null;
+  pieceType: 'folhas' | 'zafira'
+  reliefNormalMap: THREE.Texture
+  reliefRoughnessMap: THREE.Texture
+  thicknessMap: THREE.Texture
+  aoMap: THREE.Texture
+  envMap?: THREE.Texture | null
 }
 
 export interface RecycledGlassHandle {
-  material: THREE.MeshPhysicalMaterial;
-  uniforms: RecycledGlassUniforms;
+  material: THREE.MeshPhysicalMaterial
+  uniforms: RecycledGlassUniforms
 }
 
 /**
@@ -42,6 +43,7 @@ export interface RecycledGlassHandle {
  */
 export function createRecycledGlassMaterial(options: RecycledGlassOptions): RecycledGlassHandle {
   const uniforms: RecycledGlassUniforms = {
+    uBasis: { value: new THREE.Matrix3() },
     uReliefNormalMap: { value: options.reliefNormalMap },
     uReliefRoughnessMap: { value: options.reliefRoughnessMap },
     uThicknessMap: { value: options.thicknessMap },
@@ -52,7 +54,7 @@ export function createRecycledGlassMaterial(options: RecycledGlassOptions): Recy
     uLightDir: { value: new THREE.Vector3(-0.78, 0.52, 0.34).normalize() },
     uLightColor: { value: new THREE.Color('#fff1dc') },
     uTime: { value: 0.0 },
-  };
+  }
 
   const material = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#ebf4f0'),
@@ -66,7 +68,7 @@ export function createRecycledGlassMaterial(options: RecycledGlassOptions): Recy
     attenuationDistance: 0.042,
     clearcoat: 1.0,
     clearcoatRoughness: 0.032,
-    reflectivity: 0.96,
+    // The reflectivity setter would override the specified physical IOR.
     dispersion: 0.08,
     envMap: options.envMap ?? null,
     envMapIntensity: 1.45,
@@ -74,12 +76,12 @@ export function createRecycledGlassMaterial(options: RecycledGlassOptions): Recy
     specularColor: new THREE.Color('#f4faf8'),
     side: THREE.FrontSide,
     transparent: false,
-  });
+  })
 
-  material.customProgramCacheKey = () => `vitazza_recycled_glass_${options.pieceType}_v2`;
+  material.customProgramCacheKey = () => `vitazza_recycled_glass_${options.pieceType}_v2`
 
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms)
 
     // ---- VERTEX SHADER INJECTION ----
     shader.vertexShader = shader.vertexShader
@@ -104,13 +106,15 @@ vGlassWorldPos = vitazzaWp.xyz;
 vGlassWorldNormal = normalize( mat3( modelMatrix ) * objectNormal );
 vSurfaceAttr = aSurfaceAttr;
 `,
-      );
+      )
 
     // ---- FRAGMENT SHADER INJECTION ----
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
+// Product coordinates follow the rotating mesh; light stays in the room.
+uniform mat3 uBasis;
 uniform sampler2D uReliefNormalMap;
 uniform sampler2D uReliefRoughnessMap;
 uniform sampler2D uThicknessMap;
@@ -155,7 +159,7 @@ float vitazzaMicroBubbles( vec3 localPos, float thickness ) {
   ) * 0.42;
   float d = length( f - jitter );
   float rad = 0.065 + 0.055 * fract( rnd * 113.0 );
-  return smoothstep( rad, rad * 0.25, d ) * smoothstep( 0.25, 0.72, thickness );
+  return (1.0 - smoothstep( rad * 0.25, rad, d )) * smoothstep( 0.25, 0.72, thickness );
 }
 `,
       )
@@ -185,7 +189,7 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
   // Subtle relief telegraphing through top glass + full embossing on underside
   float subtleTop = ( 1.0 - undersideBoost ) * ( uPieceType < 0.5 ? 0.06 : 0.045 ) * ( 1.0 - step( 0.5, uPieceType ) * vSurfaceAttr.b );
   vec3 pert = vec3( reliefN.x * ( reliefStrength + subtleTop ) + pressW.x, reliefN.y * ( reliefStrength + subtleTop ) + pressW.y, 0.0 );
-  normal = normalize( normal + pert );
+  normal = normalize( normal + mat3(viewMatrix) * uBasis * pert.xzy );
 }
 `,
       )
@@ -195,7 +199,7 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
         `{
   vec3 Nw = normalize( vGlassWorldNormal );
   vec3 Vw = normalize( cameraPosition - vGlassWorldPos );
-  float ndotv = abs( dot( Nw, Vw ) );
+  float ndotv = clamp( abs( dot( Nw, Vw ) ), 0.0, 1.0 );
   float fresnel = pow( clamp( 1.0 - ndotv, 0.0, 1.0 ), 3.4 );
   float thickRaw = texture2D( uThicknessMap, vGlassUv ).r;
   float aoVal = texture2D( uAoMap, vGlassUv ).r;
@@ -205,7 +209,7 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
   // --- 1. DUAL-LAYER REFRACTED UNDERSIDE RELIEF (Snell parallax through glass wall) ---
   vec3 refractedDir = refract( -Vw, Nw, 1.0 / 1.52 );
   float parallaxScale = uPieceType < 0.5 ? 0.022 : 0.026;
-  vec2 uvBack = clamp( vGlassUv + refractedDir.xz * ( 0.45 + thickRaw ) * parallaxScale, 0.002, 0.998 );
+  vec2 uvBack = clamp( vGlassUv + (refractedDir * uBasis).xz * ( 0.45 + thickRaw ) * parallaxScale, 0.002, 0.998 );
 
   vec3 backN_ts = normalize( texture2D( uReliefNormalMap, uvBack ).xyz * 2.0 - 1.0 );
   vec3 backRough = texture2D( uReliefRoughnessMap, uvBack ).rgb;
@@ -213,7 +217,7 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
   float reliefMask = backRough.b; // Folhas: CAD fern veins + frosted wide leaf; Zafira: diamond facets + stem ring
 
   // Transform tangent-space underside normal into approximate world normal for crisp internal light capture
-  vec3 backN_w = normalize( vec3( backN_ts.x * 0.92, -1.0, backN_ts.y * 0.92 ) );
+  vec3 backN_w = normalize( uBasis * vec3( backN_ts.x * 0.92, -1.0, backN_ts.y * 0.92 ) );
   vec3 Ldir = normalize( uLightDir );
   vec3 H_internal = normalize( Ldir + Vw );
 
@@ -242,7 +246,7 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
   vec3 glassCol = outgoingLight * mix( vec3( 1.0 ), beerTint, 0.88 );
 
   // Directional internal facet shading (creates crisp dark-vs-light micro-prism facets matching real photos!)
-  float backDirectional = dot( normalize( vec3( backN_ts.x, 0.45, backN_ts.y ) ), normalize( vec3( Ldir.x, 0.65, Ldir.z ) ) );
+  float backDirectional = dot( normalize( uBasis * vec3( backN_ts.x, 0.45, backN_ts.y ) ), normalize( vec3( Ldir.x, 0.65, Ldir.z ) ) );
 
   if ( uPieceType < 0.5 ) {
     // FOLHAS: crisp frosted satin contrast of CAD fern veins + pebbled wide leaves seen through smooth glossy top!
@@ -259,7 +263,7 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
     // ZAFIRA: crisp jewel-like diamond pyramid facets + deep emerald central pedestal well + 52 fluted ribs!
     if ( isPedestalZone < 0.5 ) {
       float pyrLight = smoothstep( 0.05, 0.78, backDirectional ) * internalGrazing * reliefMask;
-      float pyrShadow = smoothstep( -0.05, -0.72, backDirectional ) * internalGrazing * reliefMask;
+      float pyrShadow = (1.0 - smoothstep( -0.72, -0.05, backDirectional )) * internalGrazing * reliefMask;
       // Sharp diamond refraction contrast: deep bottle-green facet troughs opposite bright gleaming crystal facets!
       glassCol = glassCol * ( 1.0 - pyrShadow * 0.62 - internalGrazing * reliefMask * 0.24 );
       glassCol = mix( glassCol, colDeep * 0.72, pyrShadow * 0.38 );
@@ -301,7 +305,7 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
 
   // --- 3. ENGENHARIA DO MOLDE (uMoldView 0.0 -> 1.0) ---
   if ( uMoldView > 0.001 ) {
-    vec3 moldNormal = normalize( Nw + vec3( backN_ts.x * 0.75, 0.0, backN_ts.y * 0.75 ) * ( 1.0 - isPedestalZone ) );
+    vec3 moldNormal = normalize( Nw + uBasis * vec3( backN_ts.x * 0.75, 0.0, backN_ts.y * 0.75 ) * ( 1.0 - isPedestalZone ) );
     float keyL = max( dot( moldNormal, Ldir ), 0.0 );
     float fillL = max( dot( moldNormal, normalize( vec3( 0.6, 0.7, -0.4 ) ) ), 0.0 );
     float rimL = pow( 1.0 - ndotv, 2.2 );
@@ -324,31 +328,8 @@ roughnessFactor = mix( clamp( targetGlassRough, 0.022, 0.40 ), 0.68, uMoldView )
 }
 #include <opaque_fragment>
 `,
-      );
-  };
+      )
+  }
 
-  return { material, uniforms };
-}
-
-/**
- * Translucent sea-green 100% recycled glass material tuned for the 3D cannon-es VITAZZA footer letters.
- * Uses crisp physical clearcoat + Fresnel alpha (zero extra full-scene transmission FBO pass in Act 5 -> locked 60 FPS!).
- */
-export function createFooterGlassLetterMaterial(envMap?: THREE.Texture | null): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#6ba697'),
-    metalness: 0.05,
-    roughness: 0.08,
-    transparent: true,
-    opacity: 0.78,
-    ior: 1.52,
-    reflectivity: 1.0,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    sheen: 0.35,
-    sheenColor: new THREE.Color('#d8efe8'),
-    envMap: envMap ?? null,
-    envMapIntensity: 2.1,
-    depthWrite: true,
-  });
+  return { material, uniforms }
 }

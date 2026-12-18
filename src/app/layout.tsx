@@ -1,23 +1,27 @@
-import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
-import './globals.css';
-
-export const metadata: Metadata = {
-  title: 'Vitazza · Showroom 3D — ABUP 2027',
+import localFont from 'next/font/local'
+import './globals.css'
+const archivo = localFont({
+  src: './archivo.woff2',
+  weight: '100 900',
+  display: 'swap',
+  adjustFontFallback: false,
+  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
+})
+export const metadata = {
+  title: 'Casa Vitazza — Showroom 3D · ABUP 2027',
   description:
-    'Showroom 3D interativo Vitazza para a feira ABUP 2027. Peças em vidro 100% reciclado natural: Centro de Mesa Folhas e Travessa Retangular com Pé Zafira.',
-};
-
-export const viewport: Viewport = {
+    'Conheça Folhas e Zafira, duas peças brasileiras em vidro 100% reciclado. Visite a Casa Vitazza em 3D.',
+}
+export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f4f1ec',
-};
-
-export default function RootLayout({ children }: { children: ReactNode }) {
+  themeColor: '#243629',
+  viewportFit: 'cover',
+}
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body className={archivo.className}>{children}</body>
     </html>
-  );
+  )
 }

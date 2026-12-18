@@ -1,0 +1,42 @@
+.preload {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  flex-direction: column;
+  transition:
+    opacity 0.65s var(--ease) 0.12s,
+    visibility 0.65s 0.12s;
+}
+.preload.ready {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.preload .rosette {
+  width: 46px;
+}
+.preload span {
+  font-size: clamp(64px, 9vw, 140px);
+  font-weight: 280;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  transition: font-variation-settings 0.32s;
+}
+.preload div {
+  height: 1px;
+  background: #203e3633;
+  width: min(260px, 55vw);
+}
+.preload i {
+  display: block;
+  transform-origin: left;
+  height: 1px;
+  background: var(--ink);
+  transition: transform 0.3s;
+}

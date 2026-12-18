@@ -1,0 +1,236 @@
+.editorial,
+.intro,
+.manifesto {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.editorial {
+  z-index: 2;
+}
+.editorial button {
+  pointer-events: auto;
+}
+.editorial [inert] button {
+  pointer-events: none;
+}
+.intro {
+  opacity: var(--intro);
+  text-shadow: 0 2px 30px #171b0c33;
+  text-align: center;
+}
+.brand-hero {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: 100%;
+  transform: translate(-50%, -50%) scale(calc(1.09 - var(--intro) * 0.09));
+  display: grid;
+  justify-items: center;
+}
+.brand-hero .rosette {
+  width: clamp(51px, 4.6vw, 100px);
+  margin-bottom: clamp(20px, 2.7vh, 40px);
+}
+.brand-hero h1 {
+  font-size: clamp(58px, min(8.65vw, 16.5vh), 230px);
+  font-weight: 315;
+  line-height: 0.99;
+  letter-spacing: -0.055em;
+  font-variation-settings: 'wdth' calc(106 + 16 * (1 - var(--intro)));
+  padding: 0 0.065em 0.04em 0;
+}
+.brand-hero p {
+  font-size: clamp(16px, 1.35vw, 29px);
+  font-weight: 350;
+  line-height: 1.4;
+  letter-spacing: 0.002em;
+  margin-top: clamp(12px, 2.3vh, 26px);
+}
+.enter {
+  position: absolute;
+  bottom: calc(6vh + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 15px;
+}
+.enter span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #ffffffa8;
+  background: #ffffff0d;
+  backdrop-filter: blur(9px);
+  border-radius: 50%;
+  transition:
+    color 0.32s,
+    background 0.32s;
+}
+.enter:hover span,
+.spot:hover .spot-ring {
+  color: #283328;
+  background: var(--paper);
+}
+.enter svg {
+  animation: hint 2.8s ease-in-out infinite;
+}
+.enter b {
+  font-size: 10px;
+  white-space: nowrap;
+}
+@keyframes hint {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+.story section {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: min(620px, 86%);
+  text-align: center;
+  transform: translateX(-50%);
+  opacity: 0;
+  text-shadow: 0 1px 16px #150a02ad;
+}
+.story h2,
+.piece-label h2,
+.manifesto h2 {
+  font-weight: 340;
+  letter-spacing: -0.06em;
+  line-height: 1.01;
+}
+.story h2 {
+  font-size: clamp(35px, 4.4vw, 98px);
+  margin: 14px 0 12px;
+}
+.story section p:last-child {
+  font-size: clamp(15px, 1.25vw, 24px);
+  text-wrap: balance;
+  line-height: 1.45;
+}
+.piece-label {
+  position: absolute;
+  bottom: calc(12% + 24px);
+  left: var(--side);
+  opacity: var(--chapter);
+  text-shadow: 0 1px 25px #170e0166;
+}
+.piece-label h2 {
+  font-size: clamp(58px, 6.2vw, 150px);
+  margin: 10px 0 0 -0.04em;
+}
+.manifesto {
+  background: var(--paper);
+  color: var(--ink);
+  opacity: var(--manifesto);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: clamp(15px, 3.3vh, 44px);
+  padding: 75px var(--side) 0;
+}
+.manifesto .rosette {
+  width: min(8vh, 74px);
+}
+.manifesto h2 {
+  font-size: clamp(64px, min(9.4vw, 15vh), 220px);
+  font-variation-settings: 'wdth' var(--stretch, 100);
+  line-height: 0.92;
+}
+.manifesto p {
+  max-width: 35em;
+  line-height: 1.55;
+  font-size: clamp(16px, 1.26vw, 26px);
+  text-wrap: balance;
+  font-weight: 380;
+}
+.manifesto button {
+  gap: 14px;
+  font-size: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid;
+}
+@media (max-width: 750px) {
+  .brand-hero h1 {
+    font-size: 14vw;
+  }
+  .brand-hero p {
+    max-width: 80%;
+    font-size: clamp(15px, 3.8vw, 19px);
+  }
+  .brand-hero {
+    top: 49%;
+  }
+  .enter {
+    bottom: calc(9.2vh + env(safe-area-inset-bottom));
+  }
+  .piece-label {
+    bottom: 16%;
+    left: 0;
+    width: 100%;
+    text-align: center;
+  }
+  .manifesto {
+    padding-top: 100px;
+  }
+  .manifesto h2 {
+    font-size: min(14vw, 12vh);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .brand-hero .rosette {
+    width: 30px;
+    margin-bottom: 10px;
+  }
+  .brand-hero h1 {
+    font-size: 13vh;
+  }
+  .brand-hero p {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .enter {
+    bottom: 18px;
+    gap: 8px;
+  }
+  .enter span {
+    width: 36px;
+    height: 36px;
+  }
+  .enter b {
+    font-size: 9px;
+  }
+  .story section {
+    bottom: 17%;
+  }
+  .piece-label {
+    text-align: left;
+    bottom: 19%;
+    left: var(--side);
+  }
+  .piece-label h2 {
+    font-size: 44px;
+  }
+  .manifesto {
+    gap: 10px;
+    padding-top: 64px;
+  }
+  .manifesto .rosette {
+    display: none;
+  }
+  .manifesto h2 {
+    font-size: 11vh;
+  }
+  .manifesto p {
+    font-size: 14px;
+  }
+}

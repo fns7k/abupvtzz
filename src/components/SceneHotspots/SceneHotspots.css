@@ -1,0 +1,86 @@
+.spot,
+.magnet {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  z-index: 3;
+  white-space: nowrap;
+  font-size: 13px;
+  width: max-content;
+  opacity: 0;
+  visibility: hidden;
+}
+.spot {
+  padding: 6px 18px 6px 6px;
+  border: var(--outline);
+  background: #1a251e87;
+  border-radius: 44px;
+  backdrop-filter: blur(14px);
+}
+.spot-ring {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  position: relative;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+.spot-ring:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  animation: ring 2.3s infinite ease-out;
+}
+@keyframes ring {
+  to {
+    transform: scale(1.68);
+    opacity: 0;
+  }
+}
+.spot:hover {
+  background: #142420cd;
+}
+.magnet {
+  pointer-events: none;
+  transform: translate(-24px, -24px);
+}
+.magnet i {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid white;
+  box-shadow: 0 0 20px #0002;
+  border-radius: 50%;
+}
+.magnet i:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: white;
+  border-radius: 50%;
+}
+.magnet span {
+  background: #19352bad;
+  backdrop-filter: blur(12px);
+  border-radius: 30px;
+  padding: 12px 18px;
+}
+@media (max-width: 750px) {
+  .spot {
+    font-size: 12px;
+    padding: 5px 14px 5px 5px;
+  }
+  .spot-ring {
+    width: 29px;
+    height: 29px;
+  }
+}
