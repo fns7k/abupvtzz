@@ -1,0 +1,91 @@
+.scene-hotspots {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.scene-hotspot-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 11px;
+  margin-left: -76px;
+  margin-top: -24px;
+  border-radius: 999px;
+  background: rgba(244, 241, 236, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(63, 115, 102, 0.32);
+  box-shadow: 0 12px 32px rgba(17, 25, 22, 0.16);
+  color: #1a221f;
+  transition: opacity 0.25s ease, background-color 0.22s ease, border-color 0.22s ease;
+  will-change: transform, opacity;
+}
+
+.scene-hotspot-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #3f7366;
+}
+
+.scene-hotspot-pulse {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3f7366;
+  flex-shrink: 0;
+}
+
+.scene-hotspot-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(63, 115, 102, 0.55);
+  animation: hotspot-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.scene-hotspot-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.scene-hotspot-name {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #3f7366;
+  font-weight: 700;
+}
+
+.scene-hotspot-cta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1a221f;
+}
+
+@keyframes hotspot-ping {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.85;
+  }
+  80%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-hotspot-pulse::after {
+    animation: none;
+  }
+}
